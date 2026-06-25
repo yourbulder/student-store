@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TwinMac | Student Store</title>
+    <style>
+        :root { --primary: #10b981; --primary-hover: #059669; --bg: #f3f4f6; --surface: #ffffff; --text: #1f2937; --text-light: #6b7280; --border: #e5e7eb; --danger: #ef4444; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+        body { background-color: var(--bg); color: var(--text); }
+        
+        header { background: var(--surface); padding: 1rem 5%; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 3px rgba(0,0,0,0.1); position: sticky; top: 0; z-index: 100; flex-wrap: wrap; gap: 1rem;}
+        .logo { font-size: 1.5rem; font-weight: bold; color: var(--primary); cursor: pointer; }
+        .search-bar { flex-grow: 1; max-width: 400px; padding: 0.5rem 1rem; border: 1px solid var(--border); border-radius: 99px; outline: none; }
+        .cart-toggle { background: var(--primary); color: white; border: none; padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-weight: bold; white-space: nowrap;}
+        
+        main { padding: 2rem 5%; max-width: 1200px; margin: 0 auto; }
+        #loading { text-align: center; color: var(--text-light); margin: 2rem 0; font-size: 1.1rem; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1.5rem; }
+        
+        .card { background: var(--surface); border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); display: flex; flex-direction: column; transition: transform 0.2s; position: relative;}
+        .card:hover { transform: translateY(-4px); }
+        .card img { width: 100%; height: 200px; object-fit: cover; background: #eee; cursor: pointer; }
+        
+        .discount-badge { position: absolute; top: 10px; left: 10px; background: var(--danger); color: white; padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.75rem; font-weight: bold; z-index: 10; }
+        
+        .card-body { padding: 1rem; display: flex; flex-direction: column; flex-grow: 1; }
+        .category { font-size: 0.75rem; text-transform: uppercase; color: var(--primary); font-weight: bold; letter-spacing: 0.05em; }
+        .title { font-size: 1.1rem; margin: 0.25rem 0; cursor: pointer; }
+        .title:hover { color: var(--primary); }
+        .desc { font-size: 0.85rem; color: var(--text-light); margin-bottom: 1rem; flex-grow: 1; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-line; }
+        
+        .price-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+        .price-container { display: flex; flex-direction: column; }
+        .price { font-size: 1.25rem; font-weight: bold; }
+        .cross-price { font-size: 0.85rem; color: #9ca3af; text-decoration: line-through; }
+        
+        .btn-add { background: var(--text); color: white; border: none; padding: 0.75rem; border-radius: 6px; cursor: pointer; width: 100%; transition: background 0.2s; font-weight: bold;}
+        .btn-add:hover:not(:disabled) { background: #000; }
+        .btn-add:disabled { background: var(--border); color: var(--text-light); cursor: not-allowed; }
+
+        .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 200; justify-content: center; align-items: center; padding: 1rem; }
+        .modal-content { background: var(--surface); width: 100%; max-width: 600px; border-radius: 8px; padding: 2rem; max-height: 90vh; overflow-y: auto; position: relative;}
+        .close { position: absolute; right: 1.5rem; top: 1.5rem; cursor: pointer; font-size: 1.5rem; line-height: 1; color: #6b7280; transition: color 0.2s;}
+        .close:hover { color: #000; }
+        
+        .carousel-container { position: relative; width: 100%; height: 300px; background: #f9fafb; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; margin-bottom: 1rem; }
+        .carousel-slide { width: 100%; height: 100%; display: none; justify-content: center; align-items: center; }
+        .carousel-slide.active { display: flex; }
+        .carousel-slide img { max-width: 100%; max-height: 100%; object-fit: contain; }
+        .carousel-btn { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(0,0,0,0.3); color: white; border: none; font-size: 1.2rem; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; cursor: pointer; border-radius: 50%; z-index: 10; user-select: none; transition: background 0.3s ease; }
+        .carousel-btn.prev { left: 10px; }
+        .carousel-btn.next { right: 10px; }
+        .carousel-btn:hover { background: rgba(0,0,0,0.7); }
+
+        .detail-title { font-size: 1.5rem; margin-bottom: 0.5rem;}
+        .detail-desc { color: var(--text); margin-bottom: 1.5rem; line-height: 1.6; white-space: pre-wrap; font-size: 0.95rem; }
+
+        .cart-items { margin: 1.5rem 0; border-bottom: 1px solid var(--border); padding-bottom: 1rem; }
+        .cart-item-card { display: flex; gap: 1rem; background: #f9fafb; padding: 0.75rem; border-radius: 6px; margin-bottom: 0.75rem; border: 1px solid var(--border); align-items: center; }
+        .cart-item-card img { width: 60px; height: 80px; object-fit: cover; border-radius: 4px; background: #eee; }
+        .cart-item-details { flex-grow: 1; }
+        .cart-item-title { font-weight: bold; font-size: 0.95rem; }
+        .cart-item-short { font-size: 0.8rem; color: var(--text-light); margin-bottom: 0.25rem; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+        .cart-qty-row { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.25rem; }
+        .qty-btn { padding: 0.2rem 0.5rem; font-size: 0.85rem; border: 1px solid var(--border); background: white; cursor: pointer; font-weight: bold; border-radius: 4px; }
+        .qty-num { font-weight: bold; font-size: 0.9rem; min-width: 15px; text-align: center; }
+        .cart-item-price { font-weight: bold; font-size: 0.95rem; color: var(--text); margin-left: auto; text-align: right; }
+        .remove-cart-item { color: var(--danger); background: none; border: none; font-size: 0.8rem; cursor: pointer; text-decoration: underline; margin-top: 0.25rem; display: block; }
+
+        .add-more-link { display: block; text-align: center; margin: 1rem 0; color: var(--primary); font-weight: bold; text-decoration: none; cursor: pointer; }
+        .add-more-link:hover { text-decoration: underline; }
+
+        .form-group { margin-bottom: 1rem; }
+        .form-group label { display: block; font-size: 0.85rem; font-weight: bold; margin-bottom: 0.25rem; }
+        .form-group input { width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 6px; font-size: 1rem; }
+        .btn-checkout { background: var(--primary); color: white; width: 100%; padding: 1rem; border: none; border-radius: 6px; font-size: 1.1rem; font-weight: bold; cursor: pointer; margin-top: 1rem; }
+        
+        .success-checkmark { width: 70px; height: 70px; border-radius: 50%; background: var(--primary); display: flex; justify-content: center; align-items: center; margin: 0 auto 1.5rem auto; animation: scaleIn 0.4s ease-out both; box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4); }
+        .success-checkmark::after { content: ''; width: 20px; height: 38px; border: solid white; border-width: 0 5px 5px 0; transform: rotate(45deg) translate(-4px, -8px); animation: popIn 0.6s ease-out both; animation-delay: 0.2s; opacity: 0; }
+        @keyframes scaleIn { 0% { transform: scale(0); } 100% { transform: scale(1); } }
+        @keyframes popIn { 0% { opacity: 0; transform: rotate(45deg) scale(0); } 100% { opacity: 1; transform: rotate(45deg) scale(1) translate(-2px, -6px); } }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo" onclick="resetSearch()">TwinMac</div>
+    <input type="text" class="search-bar" id="search-input" placeholder="Search books, comics, notebooks, kits..." onkeyup="filterProducts()">
+    <button class="cart-toggle" onclick="toggleCart()">Cart (<span id="cart-count">0</span>) - ₹<span id="cart-total">0</span></button>
+</header>
+
+<main>
+    <div id="loading">Connecting to Google Sheets...</div>
+    <div class="grid" id="product-grid"></div>
+</main>
+
+<div id="detail-modal" class="modal">
+    <div class="modal-content" id="detail-content"></div>
+</div>
+
+<div id="checkout-modal" class="modal">
+    <div class="modal-content">
+        <span class="close" onclick="toggleCart()">&times;</span>
+        <h2 style="margin-top:0; border-bottom: 1px solid var(--border); padding-bottom: 0.5rem;">Your Cart</h2>
+        
+        <div class="cart-items" id="cart-items-list"></div>
+        
+        <a class="add-more-link" onclick="toggleCart(); resetSearch();">Add More Products (Explore Store) &rarr;</a>
+        
+        <div style="font-weight: bold; font-size: 1.2rem; text-align: right; margin-bottom: 1.5rem; background: #f3f4f6; padding: 0.5rem 1rem; border-radius: 4px;">
+            Grand Total: ₹<span id="checkout-total">0</span>
+        </div>
+        
+        <form id="checkout-form">
+            <h3 style="margin-bottom:0.75rem; font-size:1rem; color:var(--text-light);">School Delivery Details</h3>
+            <div class="form-group"><label>Full Name</label><input type="text" id="s-name" required></div>
+            <div class="form-group"><label>Contact Number</label><input type="tel" id="s-contact" placeholder="Student or Parent Phone No." required></div>
+            <div class="form-group"><label>Roll Number</label><input type="text" id="s-roll" required></div>
+            <div class="form-group"><label>Class & Section (e.g. 9-B)</label><input type="text" id="s-class" required></div>
+            <div class="form-group"><label>Room No.</label><input type="text" id="s-room" required></div>
+            <button type="submit" class="btn-checkout">Confirm & Place Order</button>
+        </form>
+    </div>
+</div>
+
+<div id="success-modal" class="modal">
+    <div class="modal-content" style="text-align: center; padding: 2.5rem 2rem;">
+        <div class="success-checkmark"></div>
+        
+        <h2 style="color: var(--primary); font-size: 1.8rem; margin-top: 0; margin-bottom: 1rem;">Your Order is Placed!</h2>
+        
+        <p style="font-size: 1.1rem; color: var(--text-light); margin-bottom: 1.5rem;">
+            Order ID: <strong style="color: #000;" id="success-order-id"></strong><br>
+            <span style="font-size: 0.95rem; color: var(--primary); font-weight: bold;">(Please note down this Order ID)</span>
+        </p>
+        
+        <p style="font-size: 1rem; color: var(--text); margin-bottom: 0.5rem;">
+            You will get the confirmation via <strong>WhatsApp</strong> or <strong>call</strong>.
+        </p>
+        
+        <p style="color: var(--primary); font-weight: bold; margin-top: 0.5rem;">Your order will come to your class which you entered and only on Monday delivery.</p>
+        
+        <div style="background: #f9fafb; padding: 1rem; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 2rem;">
+            <span style="font-size: 0.9rem; color: var(--text-light);">For instant confirmation, contact:</span><br>
+            <strong style="font-size: 1.2rem; color: var(--text);">+91 9220311241</strong>
+        </div>
+        
+        <button class="btn-checkout" style="margin-top: 0;" onclick="closeSuccessModal()">Continue Shopping</button>
+    </div>
+</div>
+
+<script>
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxwpPrbndidj9uxH_X25K1L4p4DyH-3flK92tXE5l4n3vwBWTz4fp_yzB1cz_fTLK0S/exec";
+
+    let allProducts = [];
+    let cart = [];
+    let currentSlideIndex = 0;
+
+    async function loadProducts() {
+        try {
+            const response = await fetch(SCRIPT_URL + "?action=getProducts");
+            allProducts = await response.json();
+            document.getElementById('loading').style.display = 'none';
+            renderProducts(allProducts);
+        } catch (error) {
+            document.getElementById('loading').innerText = "Error syncing datastore configurations.";
+        }
+    }
+
+    function renderProducts(productsToRender) {
+        const grid = document.getElementById('product-grid');
+        grid.innerHTML = '';
+        
+        if(productsToRender.length === 0) {
+            grid.innerHTML = "<p style='grid-column: 1/-1; text-align:center; color: var(--text-light);'>No products found matching query parameters.</p>";
+            return;
+        }
+
+        productsToRender.forEach(p => {
+            if(!p.title) return;
+            const images = p.image ? p.image.split(',') : ['https://via.placeholder.com/300x200?text=No+Image'];
+            const coverImage = images[0].trim();
+            const isOutOfStock = p.stock <= 0;
+            
+            let discountHtml = '';
+            let crossPriceHtml = '';
+            if (p.crossPrice && Number(p.crossPrice) > Number(p.price)) {
+                let discountPercent = Math.round(((Number(p.crossPrice) - Number(p.price)) / Number(p.crossPrice)) * 100);
+                discountHtml = `<div class="discount-badge">${discountPercent}% OFF</div>`;
+                crossPriceHtml = `<span class="cross-price">₹${p.crossPrice}</span>`;
+            }
+            
+            grid.innerHTML += `
+                <div class="card">
+                    ${discountHtml}
+                    <img src="${coverImage}" alt="${p.title}" onclick="showDetails('${p.id}')">
+                    <div class="card-body">
+                        <span class="category">${p.category}</span>
+                        <h3 class="title" onclick="showDetails('${p.id}')">${p.title}</h3>
+                        <p class="desc">${parseFormat(p.desc)}</p>
+                        <div class="price-row">
+                            <div class="price-container">
+                                <span class="price">₹${p.price}</span>
+                                ${crossPriceHtml}
+                            </div>
+                            <span style="font-size:0.85rem; font-weight:bold; color:${isOutOfStock ? 'red' : 'var(--primary)'}">${isOutOfStock ? 'Out of Stock' : p.stock + ' left'}</span>
+                        </div>
+                        <button class="btn-add" onclick="addToCart('${p.id}')" ${isOutOfStock ? 'disabled' : ''}>
+                            ${isOutOfStock ? 'Unavailable' : 'Add to Cart'}
+                        </button>
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    function parseFormat(text) {
+        if (!text) return '';
+        return text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+    }
+
+    function filterProducts() {
+        const query = document.getElementById('search-input').value.toLowerCase();
+        const filtered = allProducts.filter(p => 
+            (p.title && p.title.toLowerCase().includes(query)) || 
+            (p.category && p.category.toLowerCase().includes(query))
+        );
+        renderProducts(filtered);
+    }
+
+    function resetSearch() {
+        document.getElementById('search-input').value = '';
+        renderProducts(allProducts);
+        window.scrollTo({top: 0, behavior: 'smooth'});
+    }
+
+    function showDetails(id) {
+        const p = allProducts.find(x => x.id === id);
+        if(!p) return;
+
+        const images = p.image ? p.image.split(',') : ['https://via.placeholder.com/300x200?text=No+Image'];
+        const isOutOfStock = p.stock <= 0;
+        currentSlideIndex = 0;
+
+        let carouselSlidesHtml = images.map((img, idx) => `
+            <div class="carousel-slide ${idx === 0 ? 'active' : ''}">
+                <img src="${img.trim()}" alt="Slider Visual">
+            </div>
+        `).join('');
+
+        let navigationControls = images.length > 1 ? `
+            <button class="carousel-btn prev" onclick="changeSlide(-1)">&#10094;</button>
+            <button class="carousel-btn next" onclick="changeSlide(1)">&#10095;</button>
+        ` : '';
+
+        let detailPricingHtml = `<span class="price" style="font-size: 1.6rem;">₹${p.price}</span>`;
+        if (p.crossPrice && Number(p.crossPrice) > Number(p.price)) {
+            let discountPercent = Math.round(((Number(p.crossPrice) - Number(p.price)) / Number(p.crossPrice)) * 100);
+            detailPricingHtml += `
+                <span style="color:#9ca3af; text-decoration:line-through; margin-left:0.5rem; font-size:1.1rem;">₹${p.crossPrice}</span>
+                <span style="color:var(--danger); font-weight:bold; margin-left:0.5rem; font-size:1rem;">(${discountPercent}% OFF)</span>
+            `;
+        }
+
+        document.getElementById('detail-content').innerHTML = `
+            <span class="close" onclick="closeDetails()">&times;</span>
+            <div class="category" style="margin-top:0.5rem;">${p.category}</div>
+            <h2 class="detail-title">${p.title}</h2>
+            
+            <div class="carousel-container">
+                ${carouselSlidesHtml}
+                ${navigationControls}
+            </div>
+            
+            <div class="detail-desc">${parseFormat(p.desc)}</div>
+            <div class="price-row" style="border-top:1px solid var(--border); padding-top:1rem;">
+                <div>${detailPricingHtml}</div>
+                <span style="font-weight:bold;">${isOutOfStock ? '<span style="color:red">Out of Stock</span>' : p.stock + ' available'}</span>
+            </div>
+            <button class="btn-checkout" onclick="addToCart('${p.id}'); closeDetails();" ${isOutOfStock ? 'disabled' : ''}>
+                ${isOutOfStock ? 'Unavailable' : 'Add to Cart - ₹' + p.price}
+            </button>
+        `;
+        document.getElementById('detail-modal').style.display = 'flex';
+    }
+
+    function changeSlide(direction) {
+        const slides = document.querySelectorAll('.carousel-slide');
+        if(slides.length === 0) return;
+        slides[currentSlideIndex].classList.remove('active');
+        currentSlideIndex = (currentSlideIndex + direction + slides.length) % slides.length;
+        slides[currentSlideIndex].classList.add('active');
+    }
+
+    function closeDetails() { document.getElementById('detail-modal').style.display = 'none'; }
+
+    function addToCart(id) {
+        const p = allProducts.find(x => x.id === id);
+        if(!p) return;
+
+        const existingItem = cart.find(item => item.id === id);
+        if (existingItem) {
+            if (existingItem.quantity >= 4) {
+                alert("Maximum allowable limit matched (4 units max per student).");
+                return;
+            }
+            if (existingItem.quantity >= p.stock) {
+                alert(`Sorry, we only have ${p.stock} unit(s) of this item left in stock!`);
+                return;
+            }
+            existingItem.quantity += 1;
+        } else {
+            if (p.stock <= 0) {
+                alert("Sorry, this item is currently out of stock!");
+                return;
+            }
+            const images = p.image ? p.image.split(',') : ['https://via.placeholder.com/300x200?text=No+Image'];
+            cart.push({ id: p.id, title: p.title, price: Number(p.price), image: images[0].trim(), desc: p.desc, quantity: 1, maxStock: p.stock });
+        }
+        updateCartUI();
+    }
+
+    function updateQty(id, delta) {
+        const item = cart.find(x => x.id === id);
+        if(!item) return;
+        
+        let newQty = item.quantity + delta;
+        if(newQty < 1) newQty = 1;
+        
+        if(newQty > 4) {
+            alert("Maximum allowable limit matched (4).");
+            newQty = 4;
+        }
+        if (newQty > item.maxStock) {
+            alert(`Sorry, we only have ${item.maxStock} unit(s) available!`);
+            newQty = item.maxStock;
+        }
+
+        item.quantity = newQty;
+        updateCartUI();
+    }
+
+    function removeCartItem(id) {
+        cart = cart.filter(item => item.id !== id);
+        updateCartUI();
+    }
+
+    function updateCartUI() {
+        let totalCount = 0;
+        let grandTotal = 0;
+        
+        const list = document.getElementById('cart-items-list');
+        list.innerHTML = '';
+
+        cart.forEach(item => {
+            totalCount += item.quantity;
+            let itemTotal = item.price * item.quantity;
+            grandTotal += itemTotal;
+
+            list.innerHTML += `
+                <div class="cart-item-card">
+                    <img src="${item.image}" alt="Cover image representation">
+                    <div class="cart-item-details">
+                        <div class="cart-item-title">${item.title}</div>
+                        <div class="cart-item-short">${item.desc}</div>
+                        <div class="cart-qty-row">
+                            <button class="qty-btn" onclick="updateQty('${item.id}', -1)">-</button>
+                            <span class="qty-num">${item.quantity}</span>
+                            <button class="qty-btn" onclick="updateQty('${item.id}', 1)">+</button>
+                            <button class="remove-cart-item" onclick="removeCartItem('${item.id}')">Remove</button>
+                        </div>
+                    </div>
+                    <div class="cart-item-price">₹${itemTotal}</div>
+                </div>
+            `;
+        });
+
+        document.getElementById('cart-count').innerText = totalCount;
+        document.getElementById('cart-total').innerText = grandTotal;
+        document.getElementById('checkout-total').innerText = grandTotal;
+    }
+
+    function toggleCart() {
+        const modal = document.getElementById('checkout-modal');
+        if (modal.style.display === 'flex') modal.style.display = 'none';
+        else {
+            if (cart.length === 0) { alert("Your cart is empty!"); return; }
+            modal.style.display = 'flex';
+        }
+    }
+
+    function openSuccessModal(orderId) {
+        document.getElementById('checkout-modal').style.display = 'none';
+        document.getElementById('success-order-id').innerText = orderId;
+        document.getElementById('success-modal').style.display = 'flex';
+    }
+    
+    function closeSuccessModal() {
+        document.getElementById('success-modal').style.display = 'none';
+    }
+
+    document.getElementById('checkout-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = document.querySelector('.btn-checkout');
+        btn.innerText = "Transmitting order array..."; btn.disabled = true;
+
+        const orderId = 'TM-' + Math.random().toString(36).substr(2, 6).toUpperCase();
+        const itemsSummary = cart.map(i => `${i.title} (x${i.quantity})`).join(", ");
+        const grandTotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+
+        const payload = {
+            action: "addOrder", orderId: orderId,
+            name: document.getElementById('s-name').value,
+            contact: document.getElementById('s-contact').value,
+            roll: document.getElementById('s-roll').value,
+            classSec: document.getElementById('s-class').value,
+            room: document.getElementById('s-room').value,
+            items: itemsSummary, total: grandTotal, cartData: cart
+        };
+
+        try {
+            await fetch(SCRIPT_URL, { method: "POST", body: JSON.stringify(payload) });
+            cart = []; 
+            updateCartUI(); 
+            loadProducts(); 
+            document.getElementById('checkout-form').reset();
+            openSuccessModal(orderId);
+        } catch (error) { 
+            alert("Data stream connectivity interruption. Please try again."); 
+        } finally { 
+            btn.innerText = "Confirm & Place Order"; btn.disabled = false; 
+        }
+    });
+
+    loadProducts();
+</script>
+</body>
+</html>
