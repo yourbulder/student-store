@@ -123,6 +123,14 @@
         @keyframes scaleIn { 0% { transform: scale(0); } 100% { transform: scale(1); } }
         @keyframes popIn { 0% { opacity: 0; transform: rotate(45deg) scale(0); } 100% { opacity: 1; transform: rotate(45deg) scale(1) translate(-2px, -6px); } }
     </style>
+@keyframes scaleIn { 0% { transform: scale(0); } 100% { transform: scale(1); } }
+        @keyframes popIn { 0% { opacity: 0; transform: rotate(45deg) scale(0); } 100% { opacity: 1; transform: rotate(45deg) scale(1) translate(-2px, -6px); } }
+    </style>
+
+    <!-- Paste your Google AdSense script right here -->
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6434181265093730"
+         crossorigin="anonymous"></script>
+
 </head>
 <body>
 <header>
@@ -142,6 +150,23 @@
     <div class="chip" id="chip-Kit" onclick="filterByCategory('Kit')">Kits</div>
 </div>
 <main>
+    <!-- Ad Unit: Banner above products -->
+    <div style="text-align:center; margin-bottom: 1.5rem;">
+        <ins class="adsbygoogle"
+             style="display:block"
+             data-ad-client="ca-pub-6434181265093730"
+             data-ad-slot="1234567890"
+             data-ad-format="auto"
+             data-full-width-responsive="true"></ins>
+        <script>
+             (adsbygoogle = window.adsbygoogle || []).push({});
+        </script>
+    </div>
+
+    <div id="loading">Connecting to Google Sheets...</div>
+    <div class="grid" id="product-grid"></div>
+</main>
+    <main>
     <div id="loading">Connecting to Google Sheets...</div>
     <div class="grid" id="product-grid"></div>
 </main>
